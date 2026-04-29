@@ -1,121 +1,35 @@
-import React, { useEffect, useRef } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
-import { Float, PerspictiveCamera, useGLTF } from '@react-three/drei';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import Lenis from '@studio-freight/lenis';
-import * as THREE from 'three';
-
-gsap.registerPlugin(ScrollTrigger);
-
-// 1. THE LIVING GOLDFISH (Hero Section)
-const Goldfish = () => {
-  const meshRef = useRef();
-  
-  useFrame((state) => {
-    const t = state.clock.getElapsedTime();
-    // Movement logic: Position = Lerp(current, targetMouse, 0.05)
-    meshRef.current.position.x = THREE.MathUtils.lerp(meshRef.current.position.x, state.mouse.x * 2, 0.05);
-    meshRef.current.position.y = THREE.MathUtils.lerp(meshRef.current.position.y, state.mouse.y * 2, 0.05);
-    // Dynamic swim rotation
-    meshRef.current.rotation.z = Math.sin(t) * 0.2;
-    meshRef.current.rotation.y = THREE.MathUtils.lerp(meshRef.current.rotation.y, state.mouse.x * 0.5, 0.05);
-  });
-
-  return (
-    <Float speed={2} rotationIntensity={1} floatIntensity={1}>
-      <mesh ref={meshRef}>
-        <sphereGeometry args={[0.5, 32, 32]} /> {/* Replace with your goldfish.glb */}
-        <meshStandardMaterial color="#FF003C" emissive="#FF003C" emissiveIntensity={2} />
-      </mesh>
-    </Float>
-  );
+name: Deploy to GitHub Pages
+on:
+  push:
+    branches: ["main"]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install dependencies
+        run: npm install
+      - name: Build with Next.js
+        run: npx next build
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./out
+next.config.mjs
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  output: 'export', // CRITICAL: This allows GitHub Pages to work
+  images: {
+    unoptimized: true, // Required for static export
+  },
 };
 
-// 2. THE MASTER CONTROLLER
-const PortfolioEngine = () => {
-  const containerRef = useRef();
-
-  useEffect(() => {
-    // Initialize Smooth Scroll (Lenis)
-    const lenis = new Lenis();
-    function raf(time) {
-      lenis.raf(time);
-      requestAnimationFrame(raf);
-    }
-    requestAnimationFrame(raf);
-
-    // GSAP Scroll Logic: Train Window Transition
-    gsap.to(".train-bg", {
-      scrollTrigger: {
-        trigger: ".hero",
-        start: "top top",
-        end: "bottom center",
-        scrub: true,
-      },
-      xPercent: -20, // Moves the "Train Window" background
-      filter: "blur(10px)",
-    });
-
-    // Project Card Hover (Elastic Physics)
-    const cards = document.querySelectorAll(".project-folder");
-    cards.forEach(card => {
-      card.addEventListener("mouseenter", () => {
-        gsap.to(card, { scale: 1.05, rotate: -2, duration: 0.6, ease: "elastic.out(1, 0.3)" });
-      });
-      card.addEventListener("mouseleave", () => {
-        gsap.to(card, { scale: 1, rotate: 0, duration: 0.6, ease: "elastic.out(1, 0.3)" });
-      });
-    });
-
-    return () => lenis.destroy();
-  }, []);
-
-  return (
-    <div ref={containerRef} className="bg-[#080808] text-white">
-      {/* SECTION 1: HERO (Living System) */}
-      <section className="hero h-screen relative flex items-center justify-center overflow-hidden">
-        <div className="absolute inset-0 z-0">
-          <Canvas>
-            <ambientLight intensity={0.5} />
-            <pointLight position={[10, 10, 10]} color="#FFD700" />
-            <Goldfish />
-          </Canvas>
-        </div>
-        <h1 className="z-10 text-[12vw] font-black uppercase mix-blend-difference">
-          Portfolio
-        </h1>
-      </section>
-
-      {/* SECTION 2: PROJECTS (File System) */}
-      <section className="projects p-10 grid grid-cols-2 gap-10">
-         {/* Project Item Example */}
-         <div className="project-folder border-1 border-[#FF003C]/30 bg-white/5 backdrop-blur-xl p-8 rounded-xl cursor-pointer">
-            <span className="font-mono text-xs opacity-50">04 PROJECT</span>
-            <h2 className="text-4xl font-serif italic">Gulf Newspaper Ad</h2>
-            <div className="mt-4 h-64 bg-gray-900 rounded-lg overflow-hidden">
-               {/* This is where your GitHub image will render */}
-               <img src="/images/gulf-ad.jpg" alt="Editorial" className="w-full h-full object-cover grayscale hover:grayscale-0 transition-all duration-700" />
-            </div>
-         </div>
-      </section>
-
-      {/* CUSTOM CURSOR: THE CAT */}
-      <div id="cat-cursor" className="fixed top-0 left-0 pointer-events-none z-[999]">
-         🐈‍⬛
-      </div>
-    </div>
-  );
-};
-
-export default PortfolioEngine;
-/my-portfolio
-├── /public
-│   └── /images
-│       └── gulf-ad.jpg     <-- Drop project screenshots here
-├── /content
-│   └── /projects
-│       └── editorial.mdx   <-- Update project text here
-├── /components
-│   └── PortfolioEngine.js  <-- The Master Script above
-└── tailwind.config.js      <-- Define your Neon Red & Gold here
+export default nextConfig;
+src="./images/gulf-ad.jpg
